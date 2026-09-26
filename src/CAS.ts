@@ -210,7 +210,9 @@ export class ContentAddressedStore extends HasLogging {
 		}
 		const size = syncFile.stat.size;
 		if (await this.shouldStreamUpload(syncFile, size)) return this.writeStreaming(syncFile, knownVersion);
-		return this.s3Request(() => this.writeBuffered(syncFile, size), "upload attachment");
+		return this.withTransientRetry("upload attachment", () =>
+			this.s3Request(() => this.writeBuffered(syncFile, size), "upload attachment"),
+		);
 	}
 
 	private async shouldStreamUpload(file: SyncFile, size: number): Promise<boolean> {
