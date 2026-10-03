@@ -139,7 +139,7 @@ export const FeatureFlagSchema: {
 			"Log HTTP status, method, URL, and response bodies from Relay network requests.",
 	},
 	enableVerifyUploads: {
-		default: false,
+		default: true,
 		category: "debugging",
 		title: "Verify uploaded attachments",
 		description:
