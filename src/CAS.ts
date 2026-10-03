@@ -2,7 +2,7 @@ import { Platform } from "obsidian";
 import { isRetryableHttpError } from "./HttpError";
 import { generateHash } from "./hashing";
 import {
-	ATTACHMENT_CHUNK_BYTES, ATTACHMENT_RETRY_DELAYS_MS, AttachmentChangedError,
+	ATTACHMENT_CHUNK_BYTES, ATTACHMENT_RETRY_DELAYS_MS, AttachmentCancelledError, AttachmentChangedError,
 	AttachmentUploadTimeoutError, checkAttachmentAbort, desktopAttachmentIO, hashAttachment,
 	streamAttachmentPut, withAttachmentRetry, type AttachmentVersion,
 } from "./AttachmentIO";
@@ -18,6 +18,7 @@ import {
 	s3ApiErrorFromResponse,
 	s3ApiErrorFromUnknown,
 	s3NetworkFailureFromUnknown,
+	s3TransferFailureFromUnknown,
 } from "./S3Error";
 
 export interface ContentAddressedStoreOptions {
@@ -122,7 +123,12 @@ export class ContentAddressedStore extends HasLogging {
 				try {
 					return await request();
 				} catch (error) {
-					throw s3NetworkFailureFromUnknown(error, operation) ?? error;
+					if (error instanceof AttachmentCancelledError || error instanceof AttachmentChangedError) throw error;
+					throw (
+						s3NetworkFailureFromUnknown(error, operation) ??
+						s3TransferFailureFromUnknown(error, operation) ??
+						error
+					);
 				}
 			},
 			// Release the shared transfer slot after a deadline. The background queue can retry.
